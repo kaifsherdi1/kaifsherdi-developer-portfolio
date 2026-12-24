@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react'
 import { profile, projects, roles } from '../data/content'
 import { useSite } from '../context/site'
 import { useLocalTime } from '../hooks/useLocalTime'
+import { useMedia } from '../hooks/useMedia'
 import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion'
 import { Pill } from '../components/Pill'
 import { SplitChars } from '../components/SplitChars'
@@ -14,6 +15,9 @@ const liveCount = projects.filter((p) => p.live).length
 
 export function Hero() {
   const { entered, goTo } = useSite()
+  // A phone has no room for a third button beside the other two: there the resume link sits
+  // in the details at the foot of the hero instead.
+  const narrow = useMedia('(max-width: 520px)')
   const root = useRef<HTMLElement>(null)
   const time = useLocalTime(profile.timeZone)
 
@@ -83,6 +87,11 @@ export function Hero() {
             >
               Let’s talk
             </Pill>
+            {!narrow && (
+              <Pill arrow="down" href={profile.resume.href} download={profile.resume.fileName} cursor="Download">
+                Download resume
+              </Pill>
+            )}
           </div>
           <p className="hero__avail mono fade" style={vi(5)}>
             <i className="pulse-dot" aria-hidden="true" />
@@ -131,6 +140,16 @@ export function Hero() {
                 <time>{time}</time> IST
               </dd>
             </div>
+            {narrow && (
+              <div>
+                <dt>Resume</dt>
+                <dd>
+                  <a className="link" href={profile.resume.href} download={profile.resume.fileName}>
+                    Download PDF
+                  </a>
+                </dd>
+              </div>
+            )}
           </dl>
           <a
             className="hero__scroll"

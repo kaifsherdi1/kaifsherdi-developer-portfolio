@@ -11,6 +11,8 @@ type PillProps = {
   /** "out" = external diagonal arrow, "right" / "down" = in-page arrow. */
   arrow?: 'out' | 'right' | 'down' | false
   external?: boolean
+  /** Download the link instead of opening it; the value is the saved file's name. */
+  download?: string
   magnetic?: boolean
   className?: string
   cursor?: string
@@ -26,6 +28,7 @@ export function Pill({
   solid,
   arrow = false,
   external,
+  download,
   magnetic = true,
   className = '',
   cursor,
@@ -53,6 +56,7 @@ export function Pill({
         onClick={onClick}
         data-cursor={cursor}
         aria-label={ariaLabel}
+        download={download}
         {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       >
         <span>{label}</span>

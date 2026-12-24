@@ -23,6 +23,8 @@ export const profile = {
   githubHandle: 'kaifsherdi1',
   linkedin: 'https://www.linkedin.com/in/kaif-ahmed-sherdi-815b25297/',
   linkedinHandle: 'kaif-ahmed-sherdi',
+  /** The CV in `public/`, and the name it downloads under. */
+  resume: { href: '/kaif-freelancerdev-resume.pdf', fileName: 'Kaif-Ahmed-Sherdi-Resume.pdf' },
   headline: ['Full Stack Developer —', 'building digital', 'experiences through code.'],
   statement:
     'I design and develop modern web applications, business platforms, and digital solutions using the MERN stack and Laravel.',
@@ -42,23 +44,24 @@ export const sections: { id: SectionId; label: string; theme: 'day' | 'night' }[
 ]
 
 export const about = {
-  lead: "I'm a developer with professional experience building real-world web applications using React.js and Laravel, and I build with the full MERN stack too: MongoDB, Express.js, React.js and Node.js.",
+  lead: "I'm a Full Stack Developer with 2+ years of experience, and I've built 10+ websites and web applications for clients across India, Saudi Arabia and the UAE.",
   paragraphs: [
-    'My experience includes developing frontend interfaces, backend APIs, authentication systems, role-based access control, database-driven applications, and business management platforms.',
-    'Since September 2025 I have been freelancing: designing, building and launching websites for clients, from a florist in Hubballi to a career consultancy in Riyadh.',
-    'I enjoy understanding real business problems and converting them into practical software solutions.',
+    'I work with React.js, Next.js, JavaScript, TypeScript, Laravel, PHP, MySQL and the MERN stack, and I’m experienced in REST APIs, authentication, role-based access control, admin dashboards and e-commerce.',
+    'Since September 2025 I have been freelancing: a florist in Hubballi, a career consultancy in Riyadh and an English/Arabic cosmetics store in Dubai.',
+    'I’m open to Frontend, Full Stack, MERN Stack and Laravel Developer roles.',
   ],
   intro:
-    "I'm Kaif Ahmed Sherdi, a Full Stack Developer specializing in React.js, JavaScript, TypeScript, PHP, Laravel, and MySQL. I enjoy turning complex business requirements into functional, user-friendly digital products.",
+    "I'm Kaif Ahmed Sherdi, a Full Stack Developer working with React.js, Next.js, JavaScript, TypeScript, Laravel, PHP, MySQL and the MERN stack.",
   focus: [
     'Frontend Development',
-    'React.js Development',
+    'React.js & Next.js',
     'MERN Stack Development',
     'Full Stack Development',
     'Laravel Backend Development',
-    'REST API Development',
-    'Business Web Applications',
-    'ERP & Management Systems',
+    'REST APIs',
+    'Authentication & RBAC',
+    'Admin Dashboards',
+    'E-commerce',
   ],
 }
 
@@ -88,7 +91,8 @@ export const journey = [
   {
     year: 'Now',
     title: 'Building for clients',
-    detail: 'Freelancing from Bengaluru while looking for a frontend or full stack developer role.',
+    detail:
+      'Freelancing for clients in India, Saudi Arabia and the UAE; open to Frontend, Full Stack, MERN Stack and Laravel roles.',
   },
 ]
 
@@ -167,17 +171,14 @@ export const roles: Role[] = [
     company: 'Freelance',
     role: 'Freelance Web Developer',
     start: { label: 'Sep 2025', year: 2025, month: 9 },
-    place: 'Remote · Clients in India and Saudi Arabia',
+    place: 'Self-employed · Remote · Clients in India, Saudi Arabia and UAE',
     summary:
-      'Designing, building and launching websites for small businesses, from the first layout to the live domain.',
-    stack: ['React.js', 'Vite', 'JavaScript', 'HTML5', 'CSS3', 'SEO'],
+      'Websites and online stores for clients in India, Saudi Arabia and the UAE, from the first layout to the live domain.',
+    stack: ['React.js', 'Next.js', 'Vite', 'JavaScript', 'HTML5', 'CSS3', 'SEO'],
     responsibilities: [
-      'Built City Florist, a React storefront for a flower shop in Hubballi, with orders sent on WhatsApp.',
-      'Built Tawfiq Careers, a multi-service website for a career consultancy in Riyadh.',
-      'Turned each client’s services into clear, responsive pages that work on every screen.',
-      'Set up search essentials: page titles, descriptions, social previews and structured data.',
-      'Routed enquiries straight to WhatsApp, so a customer can order or ask in one tap.',
-      'Launched both sites on the clients’ own domains.',
+      'City Florist (cityfloristhubli.com): a React.js + Vite storefront for a Hubballi florist, with ordering on WhatsApp.',
+      'Tawfiq Careers (tawfiqcareers.com): a consultancy website for a Riyadh client, built with HTML5, CSS3 and JavaScript.',
+      'Maroof Cosmetics (marooffc.com): an English/Arabic Next.js e-commerce store for a cosmetics retailer in Dubai.',
     ],
   },
   {
@@ -186,18 +187,14 @@ export const roles: Role[] = [
     start: { label: 'Aug 2024', year: 2024, month: 8 },
     end: { label: 'Sep 2025', year: 2025, month: 9 },
     place: 'Hubli, Karnataka · Onsite',
-    summary:
-      'Business applications, management dashboards and the APIs behind them, built end to end with React.js and Laravel.',
-    stack: ['React.js', 'Laravel', 'REST APIs', 'MySQL', 'Authentication', 'RBAC'],
+    summary: 'Full stack web applications and client websites, built with React.js, Laravel and MySQL.',
+    stack: ['React.js', 'Laravel', 'MySQL', 'REST APIs', 'Bootstrap', 'Tailwind CSS', 'Postman', 'Swagger'],
     responsibilities: [
-      'Developed React.js and Laravel-based web applications.',
-      'Built and integrated REST APIs.',
-      'Developed responsive frontend interfaces.',
-      'Implemented authentication and role-based access control.',
-      'Worked with MySQL databases.',
-      'Integrated third-party services and payment workflows.',
-      'Developed management dashboards and business applications.',
-      'Worked on debugging, testing, and application improvements.',
+      'Worked on full stack web applications using React.js, Laravel and MySQL, with Bootstrap and Tailwind CSS.',
+      'Built and integrated REST APIs, tested with Postman and Swagger; implemented authentication and RBAC.',
+      'Integrated third-party services and payment workflows; handled debugging, testing and application improvements.',
+      'Built websites: redfreshbharath.com, eliteworldpro.com, a1elevationcleaning.com, wandg.in and Naba Al Massarat.',
+      'Developed web applications: the Lakshya Trading course application and the Amar Jyothi School application.',
     ],
   },
 ]

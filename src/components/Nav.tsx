@@ -191,6 +191,9 @@ export function Nav() {
               <a className="link" href={`mailto:${profile.email}`}>
                 {profile.email}
               </a>
+              <a className="link" href={profile.resume.href} download={profile.resume.fileName}>
+                Download resume
+              </a>
               <span className="mono">
                 {profile.location} · {time} IST
               </span>

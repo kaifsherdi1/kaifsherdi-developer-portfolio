@@ -6,7 +6,7 @@ import { profile } from '../data/content'
 import { useReveal } from '../hooks/useReveal'
 import { useLocalTime } from '../hooks/useLocalTime'
 import { vi } from '../lib/style'
-import { ArrowUpRight } from '../components/Icons'
+import { ArrowRight, ArrowUpRight } from '../components/Icons'
 import { Pill } from '../components/Pill'
 
 const intents = ['Full-time role', 'Freelance project', 'Something else'] as const
@@ -22,10 +22,11 @@ function validate(v: Values): Errors {
   return e
 }
 
-const links = [
+const links: { label: string; handle: string; href: string; download?: string }[] = [
   { label: 'GitHub', handle: profile.githubHandle, href: profile.github },
   { label: 'LinkedIn', handle: profile.linkedinHandle, href: profile.linkedin },
   { label: 'WhatsApp', handle: profile.whatsappNumber, href: profile.whatsappLink },
+  { label: 'Resume', handle: 'PDF', href: profile.resume.href, download: profile.resume.fileName },
 ]
 
 export function Contact() {
@@ -168,12 +169,21 @@ export function Contact() {
         <ul className="contact__links fade" style={vi(5)}>
           {links.map((l) => (
             <li key={l.label}>
-              <a href={l.href} target="_blank" rel="noopener noreferrer">
-                {l.label}
-                <span className="contact__link-handle">{l.handle}</span>
-                <ArrowUpRight className="contact__link-arrow" />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              {l.download ? (
+                <a href={l.href} download={l.download}>
+                  {l.label}
+                  <span className="contact__link-handle">{l.handle}</span>
+                  <ArrowRight className="contact__link-arrow contact__link-arrow--down" />
+                  <span className="sr-only"> (downloads)</span>
+                </a>
+              ) : (
+                <a href={l.href} target="_blank" rel="noopener noreferrer">
+                  {l.label}
+                  <span className="contact__link-handle">{l.handle}</span>
+                  <ArrowUpRight className="contact__link-arrow" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
             </li>
           ))}
         </ul>

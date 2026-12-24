@@ -3196,6 +3196,12 @@ main {
 .contact__links a:hover .contact__link-arrow {
   transform: translate(2px, -2px);
 }
+.contact__link-arrow--down {
+  transform: rotate(90deg);
+}
+.contact__links a:hover .contact__link-arrow--down {
+  transform: rotate(90deg) translate(2px, 0);
+}
 
 .contact__grid {
   display: grid;
