@@ -37,9 +37,9 @@ export function Preloader({ onReveal }: Props) {
     let fonts = 0
     if (document.fonts) document.fonts.ready.then(() => (fonts = 1))
     else fonts = 1
-    // Never hang on a slow device or network: release after 14s regardless; the world fades in when it can.
+    // Never hang on a slow device or network: release after 8s regardless; the world fades in when it can.
     let bailed = false
-    const bail = window.setTimeout(() => (bailed = true), 14000)
+    const bail = window.setTimeout(() => (bailed = true), 8000)
     let said = ''
     const say = (text: string) => {
       if (text !== said) setStatus((said = text))
@@ -60,8 +60,13 @@ export function Preloader({ onReveal }: Props) {
         .to(root.querySelector('.preloader__half--right'), { xPercent: 101, duration: 1.05, ease: 'power4.inOut' }, '<')
     }
 
-    const tick = () => {
-      const elapsed = performance.now() - start
+    let last = start
+    const tick = (now: number) => {
+      const elapsed = now - start
+      // Eased by time, not per frame: a busy device (dropping frames while the world builds)
+      // must not slow the count down.
+      const dt = Math.min(0.25, Math.max(0, now - last) / 1000)
+      last = now
       const built = world.settled ? 1 : world.progress
       target = bailed ? 1 : fonts * 0.2 + built * 0.8
       if (!fonts) say('Loading typefaces')
@@ -69,7 +74,7 @@ export function Preloader({ onReveal }: Props) {
       // Time gates the last stretch so the count never snaps from 0 to 100.
       const timeCap = Math.min(1, elapsed / MIN_TIME)
       const goal = Math.min(target, Math.max(timeCap, 0.12))
-      shown += (goal - shown) * 0.14
+      shown += (goal - shown) * (1 - Math.exp(-dt * 9))
       if (goal - shown < 0.004) shown = goal
       if (countRef.current) countRef.current.textContent = String(Math.round(shown * 100)).padStart(3, '0')
       root.style.setProperty('--loaded', String(shown))

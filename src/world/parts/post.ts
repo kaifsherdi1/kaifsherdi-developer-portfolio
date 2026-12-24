@@ -72,6 +72,8 @@ export function createComposer(
   composer.addPass(finish)
   return {
     composer,
+    /** The buffer the scene is drawn into: shaders must be compiled for it, not the canvas. */
+    target,
     setSize: (width: number, height: number, pixelRatio: number) => {
       composer.setPixelRatio(pixelRatio)
       composer.setSize(width, height)

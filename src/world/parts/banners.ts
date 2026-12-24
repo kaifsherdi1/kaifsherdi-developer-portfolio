@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { BOARD } from '../layout'
 import type { Kit } from './kit'
 
 /**
@@ -7,6 +8,8 @@ import type { Kit } from './kit'
  * of its plinth as you come within sight of it.
  */
 export type Exhibit = {
+  /** Names the board for the page's viewing windows on small screens (`data-window`). */
+  id: string
   /** -1 = left wall, 1 = right wall (looking down the hall). */
   side: -1 | 1
   z: number
@@ -33,13 +36,8 @@ const INK = '#101216'
 const SOFT = '#555a64'
 const ACCENT = '#d4882c'
 
-/** Board size in metres; the face keeps the canvas proportions. */
-const BOARD_W = 1.25
-const BOARD_H = (BOARD_W * H) / W
-const PLINTH = 0.22
-/** Distance from the middle of the hall, and how far each board turns towards the path. */
-const OFFSET = 2.75
-const YAW = 0.52
+/** Board size, plinth and placement in metres (shared with the camera, see `layout.ts`). */
+const { w: BOARD_W, h: BOARD_H, plinth: PLINTH, offset: OFFSET, yaw: YAW } = BOARD
 /** How far ahead (metres) a board starts to rise, and how long rising takes (seconds). */
 const RISE_AT = 24
 const RISE_TIME = 0.9
@@ -220,7 +218,15 @@ export function loadImage(src: string) {
   })
 }
 
-export async function buildBanners(kit: Kit, exhibits: Exhibit[], textureScale: number) {
+/** `pace` is awaited between boards, so painting them never blocks a frame for long. */
+export async function buildBanners(
+  kit: Kit,
+  exhibits: Exhibit[],
+  textureScale: number,
+  pace?: () => Promise<void>,
+  /** Called when a face is repainted (its screenshots arrived), to upload it ahead of use. */
+  repainted?: (texture: THREE.Texture) => void,
+) {
   await fontsReady()
   const group = new THREE.Group()
   const faces: THREE.MeshStandardMaterial[] = []
@@ -228,7 +234,10 @@ export async function buildBanners(kit: Kit, exhibits: Exhibit[], textureScale: 
   const plane = kit.track(new THREE.PlaneGeometry(BOARD_W, BOARD_H))
   const scale = Math.max(0.3, textureScale)
 
+  const textures: THREE.Texture[] = []
+
   for (const e of exhibits) {
+    await pace?.()
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(W * scale)
     canvas.height = Math.round(H * scale)
@@ -236,6 +245,7 @@ export async function buildBanners(kit: Kit, exhibits: Exhibit[], textureScale: 
     const texture = kit.track(new THREE.CanvasTexture(canvas))
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 8
+    textures.push(texture)
     const face = kit.track(
       new THREE.MeshStandardMaterial({
         map: texture,
@@ -253,6 +263,7 @@ export async function buildBanners(kit: Kit, exhibits: Exhibit[], textureScale: 
       Promise.all(e.pictures.map((p) => loadImage(p.src))).then((images) => {
         paint(canvas, scale, e, images)
         texture.needsUpdate = true
+        repainted?.(texture)
       })
     }
 
@@ -287,6 +298,7 @@ export async function buildBanners(kit: Kit, exhibits: Exhibit[], textureScale: 
 
   return {
     group,
+    textures,
     /** Day: printed boards. Night: they glow softly, like lightboxes. */
     update(eye: THREE.Vector3, dt: number, night: number, reduced: boolean) {
       const glow = THREE.MathUtils.lerp(0.08, 0.6, night)

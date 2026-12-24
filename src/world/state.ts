@@ -24,11 +24,11 @@ export const world = {
   length: 0,
 }
 
+/**
+ * Whether the browser offers WebGL 2 at all. Creating a context just to ask costs real
+ * time (and a second GPU context) on a phone, so this only checks for the API: if the
+ * renderer then cannot get a context, the world fails over to the flat background.
+ */
 export function webglAvailable() {
-  try {
-    const canvas = document.createElement('canvas')
-    return !!canvas.getContext('webgl2')
-  } catch {
-    return false
-  }
+  return typeof window !== 'undefined' && 'WebGL2RenderingContext' in window
 }

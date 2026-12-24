@@ -32,6 +32,19 @@ export const NAME = { left: 'KAIF', right: 'SHERDI', cap: 7, depth: 1.8, gap: 2.
 export const SCREENS = { x: -2, y: 2.3, w: 3.2, h: 1.8, yaw: 0.2, start: -102, step: 6.4, view: 5.5 }
 export const screenZ = (i: number) => SCREENS.start - i * SCREENS.step
 
+/**
+ * The printed banners: `w`/`h` of the board (the face keeps its 640 × 1440 canvas shape),
+ * the plinth under it, how far from the middle of the hall it stands and how far it turns
+ * towards the path.
+ */
+export const BOARD = { w: 1.25, h: (1.25 * 1440) / 640, plinth: 0.22, offset: 2.75, yaw: 0.52 }
+
+/** Vertical field of view for a screen shape: wider on tall phones, 46° on desktops. */
+export function fovFor(aspect: number) {
+  const t = Math.min(1, Math.max(0, (aspect - 0.6) / 0.9))
+  return 62 - 16 * t * t * (3 - 2 * t)
+}
+
 /** Eye height while walking. */
 export const EYE = 1.65
 

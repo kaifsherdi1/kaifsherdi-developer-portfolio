@@ -26,6 +26,7 @@ const clientShots = ['city-florist', 'tawfiq-careers'].map(shot).filter((s) => s
 export const EXHIBITS: Exhibit[] = [
   // The way into the hall, one board either side.
   {
+    id: 'hello',
     side: -1,
     z: -8,
     kicker: 'Welcome',
@@ -35,6 +36,7 @@ export const EXHIBITS: Exhibit[] = [
     mark: 'HELLO',
   },
   {
+    id: 'years',
     side: 1,
     z: -8,
     kicker: profile.title,
@@ -47,6 +49,7 @@ export const EXHIBITS: Exhibit[] = [
 
   // Experience: the career, most recent first.
   {
+    id: 'exp-now',
     side: -1,
     z: -68,
     kicker: `Now — ${freelance.company}`,
@@ -57,6 +60,7 @@ export const EXHIBITS: Exhibit[] = [
     mark: 'NOW',
   },
   {
+    id: 'exp-live',
     side: -1,
     z: -74,
     kicker: 'Now — Client work',
@@ -66,6 +70,7 @@ export const EXHIBITS: Exhibit[] = [
     mark: 'LIVE',
   },
   {
+    id: 'exp-inhouse',
     side: -1,
     z: -80,
     kicker: `${inHouse.start.year} — ${inHouse.end?.year ?? ''} · In-house`,
@@ -78,6 +83,7 @@ export const EXHIBITS: Exhibit[] = [
 
   // Education.
   ...education.map<Exhibit>((e, i) => ({
+    id: `edu-${i}`,
     side: -1,
     z: -146 - i * 5,
     kicker: `${e.period.replace(/\s/g, ' ')} · Education`,
@@ -87,6 +93,7 @@ export const EXHIBITS: Exhibit[] = [
     mark: i === 0 ? 'B.E.' : 'DIP.',
   })),
   {
+    id: 'edu-cert',
     side: -1,
     z: -156,
     kicker: 'Education — Certificates',

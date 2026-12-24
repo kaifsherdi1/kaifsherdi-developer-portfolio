@@ -78,12 +78,23 @@ export function Expertise() {
     return () => st.kill()
   }, [desktop])
 
-  // Desktop: skill labels orbit on a sphere; scroll turns it, the pointer tilts it.
+  // Skill labels orbit on a sphere; scroll turns it. Desktop: the pointer tilts it and it
+  // fills the stage behind the cards. Phones and tablets: it sits in its own square above
+  // them, and a sideways drag spins it (vertical drags still scroll the page).
   useEffect(() => {
     const ul = field.current
-    if (!desktop || !ul || !section.current) return
+    if (!ul || !section.current) return
     const labels = Array.from(ul.querySelectorAll<HTMLElement>('.field__label'))
     const n = labels.length
+    // The field's size, kept by an observer: read every frame, it would force a style and
+    // layout pass after the frame's other writes.
+    let w = ul.clientWidth
+    let h = ul.clientHeight
+    const sized = new ResizeObserver(() => {
+      w = ul.clientWidth
+      h = ul.clientHeight
+    })
+    sized.observe(ul)
     const points = labels.map((_, i) => {
       const y = 1 - (i / (n - 1)) * 2
       const r = Math.sqrt(1 - y * y)
@@ -97,6 +108,8 @@ export function Expertise() {
     let yawTarget = 0
     let hover = false
     let scrollTurn = 0
+    let drag: { x: number; id: number } | null = null
+    let fling = 0
 
     const st = ScrollTrigger.create({
       trigger: section.current,
@@ -118,18 +131,41 @@ export function Expertise() {
     })
     if (hasFinePointer() && !reduced) window.addEventListener('pointermove', onMove, { passive: true })
 
+    const down = (e: PointerEvent) => {
+      if (desktop || e.pointerType === 'mouse') return
+      drag = { x: e.clientX, id: e.pointerId }
+      fling = 0
+    }
+    const dragMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const dx = e.clientX - drag.x
+      drag.x = e.clientX
+      yaw += dx * 0.008
+      yawTarget = yaw
+      fling = dx * 0.008
+    }
+    const up = () => (drag = null)
+    ul.addEventListener('pointerdown', down)
+    ul.addEventListener('pointermove', dragMove)
+    ul.addEventListener('pointerup', up)
+    ul.addEventListener('pointercancel', up)
+
     const render = (_t: number, dt: number) => {
       if (!st.isActive) return // off-screen: no work
-      const w = ul.clientWidth
-      const h = ul.clientHeight
       const s = Math.min(1.5, dt / 16.7)
       if (!reduced) spin += (hover ? 0.0004 : 0.0022) * s
+      // A released drag keeps turning for a moment.
+      if (!drag && Math.abs(fling) > 1e-4) {
+        yaw += fling * s
+        yawTarget = yaw
+        fling *= Math.pow(0.94, s)
+      }
       tiltX += (tiltTarget - tiltX) * 0.05 * s
       yaw += (yawTarget - yaw) * 0.05 * s
       const angle = (reduced ? 0 : scrollTurn) + spin + yaw
-      const cx = w * 0.43
-      const cy = h * 0.6
-      const R = Math.min(w * 0.27, h * 0.33)
+      const cx = w * (desktop ? 0.43 : 0.5)
+      const cy = h * (desktop ? 0.6 : 0.5)
+      const R = desktop ? Math.min(w * 0.27, h * 0.33) : Math.min(w * 0.27, h * 0.4)
       const cosA = Math.cos(angle)
       const sinA = Math.sin(angle)
       const cosT = Math.cos(tiltX)
@@ -158,8 +194,13 @@ export function Expertise() {
     gsap.ticker.add(render)
     return () => {
       gsap.ticker.remove(render)
+      sized.disconnect()
       st.kill()
       window.removeEventListener('pointermove', onMove)
+      ul.removeEventListener('pointerdown', down)
+      ul.removeEventListener('pointermove', dragMove)
+      ul.removeEventListener('pointerup', up)
+      ul.removeEventListener('pointercancel', up)
       labels.forEach((l) => {
         l.removeEventListener('pointerenter', enter)
         l.removeEventListener('pointerleave', leave)
@@ -174,27 +215,25 @@ export function Expertise() {
   return (
     <section id="expertise" ref={section} className="expertise" aria-labelledby="expertise-title">
       <div className="expertise__stage">
-        {desktop && (
-          // Pointer-only flourish; keyboard and screen-reader users get the same choices from the panel rows.
-          <ul className="field" ref={field} aria-hidden="true">
-            {skills.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className="field__label"
-                  tabIndex={-1}
-                  data-id={s.id}
-                  data-group={s.group}
-                  data-dim={s.group !== group && selected !== s.id}
-                  aria-pressed={selected === s.id}
-                  onClick={() => chooseSkill(selected === s.id ? null : s.id)}
-                >
-                  {s.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* A visual flourish; keyboard and screen-reader users get the same choices from the chips and panel. */}
+        <ul className="field" ref={field} aria-hidden="true">
+          {skills.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                className="field__label"
+                tabIndex={-1}
+                data-id={s.id}
+                data-group={s.group}
+                data-dim={s.group !== group && selected !== s.id}
+                aria-pressed={selected === s.id}
+                onClick={() => chooseSkill(selected === s.id ? null : s.id)}
+              >
+                {s.label}
+              </button>
+            </li>
+          ))}
+        </ul>
 
         <header className="expertise__head card">
           <p className="kicker mono">
@@ -264,9 +303,11 @@ export function Expertise() {
                   <p className="panel__meta">
                     {used.length > 0
                       ? `Used in ${used.length} of ${projects.length} selected projects`
-                      : skill.group === 'tools'
-                        ? 'Part of my everyday toolkit'
-                        : `A core ${groupInfo.title.toLowerCase()} skill in my day-to-day work`}
+                      : skill.note
+                        ? skill.note
+                        : skill.group === 'tools'
+                          ? 'Part of my everyday toolkit'
+                          : `A core ${groupInfo.title.toLowerCase()} skill in my day-to-day work`}
                   </p>
                   {used.length > 0 && (
                     <ul className="rows">

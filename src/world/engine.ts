@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { world } from './state'
 import { EXHIBITS, PROJECT_SCREENS } from './exhibits'
-import { EXIT_Z, FINALE, FLOOR_WORDS, GATE, HALL, HALL_ARCH, KEYS, NAME, SCREENS } from './layout'
+import { EXIT_Z, FINALE, FLOOR_WORDS, fovFor, GATE, HALL, HALL_ARCH, KEYS, NAME, SCREENS } from './layout'
+import type { Key } from './layout'
 import { createMood, moodAt } from './mood'
 import { buildArch, buildCurtain, buildFins, buildHall } from './parts/arches'
 import { buildMotes, buildPosts, buildRing, buildSkyline } from './parts/atmosphere'
@@ -46,8 +47,9 @@ type Built = {
   posts: ReturnType<typeof buildPosts>
   ring: ReturnType<typeof buildRing>
   words: THREE.MeshStandardMaterial
-  banners: Awaited<ReturnType<typeof buildBanners>>
-  screens: Awaited<ReturnType<typeof buildScreens>>
+  /** Built after the page has opened (see `buildExhibits`), so null until then. */
+  banners: Awaited<ReturnType<typeof buildBanners>> | null
+  screens: Awaited<ReturnType<typeof buildScreens>> | null
   pup: ReturnType<typeof buildPup>
 }
 
@@ -62,6 +64,7 @@ export class Engine {
   private post: ReturnType<typeof createComposer> | null = null
   private env: THREE.Texture | null = null
   private parts: Built | null = null
+  private keys: Key[] = KEYS
   private positions: THREE.CatmullRomCurve3
   private targets: THREE.CatmullRomCurve3
   private eye = new THREE.Vector3()
@@ -106,18 +109,8 @@ export class Engine {
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.scene.fog = this.fog
     this.camera.layers.enable(1)
-    this.positions = new THREE.CatmullRomCurve3(
-      KEYS.map((k) => new THREE.Vector3(...k.pos)),
-      false,
-      'catmullrom',
-      0.32,
-    )
-    this.targets = new THREE.CatmullRomCurve3(
-      KEYS.map((k) => new THREE.Vector3(...k.look)),
-      false,
-      'catmullrom',
-      0.32,
-    )
+    this.positions = Engine.curve(this.keys, 'pos')
+    this.targets = Engine.curve(this.keys, 'look')
     canvas.addEventListener('webglcontextlost', this.onLost)
     canvas.addEventListener('webglcontextrestored', this.onRestored)
   }
@@ -186,13 +179,8 @@ export class Engine {
     await frame()
     if (!alive()) return
 
-    // Banners and project screens along the hall, and the small dog who walks it with you.
-    const banners = await buildBanners(kit, EXHIBITS, this.quality.textureScale)
-    if (!alive()) return
-    scene.add(banners.group)
-    const screens = await buildScreens(kit, PROJECT_SCREENS, this.quality.textureScale)
-    if (!alive()) return
-    scene.add(screens.group)
+    // The small dog who walks the hall with you. (The banners and project screens come
+    // later, once the page is open: see `buildExhibits`.)
     const pup = buildPup(kit, { near: 7, far: FINALE.z + 14, finale: FINALE.z + 40 })
     scene.add(pup.group)
     progress(0.68)
@@ -263,8 +251,8 @@ export class Engine {
       posts,
       ring,
       words,
-      banners,
-      screens,
+      banners: null,
+      screens: null,
       pup,
     }
     this.post = createComposer(this.renderer, scene, this.camera, this.quality)
@@ -273,11 +261,109 @@ export class Engine {
     await frame()
     if (!alive()) return
 
-    await this.renderer.compileAsync(scene, this.camera).catch(() => undefined)
+    await this.compile(scene)
     if (!alive()) return
     progress(0.95)
     this.update(0, 1 / 60)
     progress(1)
+    void this.buildExhibits(kit)
+  }
+
+  /**
+   * Compiles the shaders an object needs, in parallel where the browser allows, for the
+   * composer's buffer: that is where frames are drawn (linear, no tone mapping), so compiling
+   * for the canvas would build programs no frame uses and leave the real ones to compile, one
+   * blocking call at a time, in the first frames that need them.
+   */
+  private compile(object: THREE.Object3D, target?: THREE.Scene) {
+    const before = this.renderer.getRenderTarget()
+    this.renderer.setRenderTarget(this.post?.target ?? null)
+    // compileAsync picks every program synchronously, then waits for the GPU: the target only
+    // has to be set for the call itself.
+    const ready = this.renderer.compileAsync(object, this.camera, target)
+    this.renderer.setRenderTarget(before)
+    return ready.catch(() => undefined)
+  }
+
+  /**
+   * The banners and project screens. None of them is in view when the page opens, so they
+   * are left out of the build behind the preloader: once the intro has played (or the
+   * visitor starts scrolling), they are painted one board per idle moment, their shaders
+   * compiled off the main path and their textures uploaded ahead of time, so walking up to
+   * them never stalls a frame. Boards rise out of their plinths as they come into view
+   * anyway, which covers a late arrival.
+   */
+  private async buildExhibits(kit: Kit) {
+    const alive = () => !this.disposed && !!this.parts
+    const idle = () =>
+      new Promise<void>((resolve) => {
+        if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve(), { timeout: 200 })
+        else requestAnimationFrame(() => resolve())
+      })
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const begun = performance.now()
+    while (alive() && world.intro < 1 && world.travel < 0.25 && performance.now() - begun < 6000) await wait(120)
+    if (!alive()) return
+    const upload = (texture: THREE.Texture) =>
+      idle().then(() => {
+        if (alive()) this.renderer.initTexture(texture)
+      })
+    const place = async <T extends { group: THREE.Group; textures: THREE.Texture[] }>(made: T) => {
+      await this.compile(made.group, this.scene)
+      for (const texture of made.textures) {
+        await idle()
+        if (!alive()) return false
+        this.renderer.initTexture(texture)
+      }
+      if (!alive()) return false
+      this.scene.add(made.group)
+      return true
+    }
+
+    const addBanners = async () => {
+      const banners = await buildBanners(kit, EXHIBITS, this.quality.textureScale, idle, upload)
+      if (!alive() || !(await place(banners)) || !this.parts) return false
+      this.parts.banners = banners
+      return true
+    }
+    const addScreens = async () => {
+      const screens = await buildScreens(kit, PROJECT_SCREENS, this.quality.textureScale, idle, upload)
+      if (!alive() || !(await place(screens)) || !this.parts) return false
+      this.parts.screens = screens
+      return true
+    }
+    // Nearest first: someone who has already scrolled down to the projects should not wait
+    // for the boards they have walked past.
+    const order = this.eye.z < SCREENS.start + 12 ? [addScreens, addBanners] : [addBanners, addScreens]
+    for (const add of order) if (!(await add())) return
+  }
+
+  private static curve(keys: Key[], field: 'pos' | 'look') {
+    return new THREE.CatmullRomCurve3(
+      keys.map((k) => new THREE.Vector3(...k[field])),
+      false,
+      'catmullrom',
+      0.32,
+    )
+  }
+
+  /** Swaps the camera's stops (they differ between wide and narrow screens; see `keys.ts`). */
+  setKeys(keys: Key[]) {
+    if (keys === this.keys) return
+    const same =
+      keys.length === this.keys.length &&
+      keys.every(
+        (k, i) =>
+          k.pos.every((v, j) => v === this.keys[i].pos[j]) && k.look.every((v, j) => v === this.keys[i].look[j]),
+      )
+    if (same) return
+    const layoutChanged = keys.length !== this.keys.length
+    this.keys = keys
+    this.positions = Engine.curve(keys, 'pos')
+    this.targets = Engine.curve(keys, 'look')
+    this.frameName(this.camera.aspect)
+    // A different set of stops means a different travel scale: jump, don't glide.
+    if (layoutChanged) this.settled = false
   }
 
   resize() {
@@ -289,7 +375,7 @@ export class Engine {
     this.post?.setSize(w, h, this.pixelRatio)
     const aspect = w / h
     this.camera.aspect = aspect
-    this.camera.fov = lerp(62, 46, smoothstep(aspect, 0.6, 1.5))
+    this.camera.fov = fovFor(aspect)
     this.camera.updateProjectionMatrix()
     this.frameName(aspect)
     if (this.parts) {
@@ -365,7 +451,7 @@ export class Engine {
     } else {
       ;[this.travel, this.speed] = spring(this.travel, world.travel, this.speed, 0.26, dt)
     }
-    const u = clamp(this.travel / (KEYS.length - 1), 0, 1)
+    const u = clamp(this.travel / (this.keys.length - 1), 0, 1)
     this.positions.getPoint(u, this.eye)
     this.targets.getPoint(u, this.aim)
 
@@ -435,8 +521,8 @@ export class Engine {
     p.curtain.set(smoothstep(34 - this.eye.z, 0, 22), t)
     p.skyline.update(m.sky, m.night)
     p.grounding.update(m.fog, m.night, reduced ? 1 : this.opened < 0 ? 0 : smoothstep(time - this.opened, 0.9, 2.6))
-    p.banners.update(this.eye, dt, m.night, reduced)
-    p.screens.update(this.eye, time, dt, reduced)
+    p.banners?.update(this.eye, dt, m.night, reduced)
+    p.screens?.update(this.eye, time, dt, reduced)
     p.pup.update(this.eye, time, dt, m.night, reduced)
 
     const motes = p.motes.uniforms
@@ -446,6 +532,7 @@ export class Engine {
     motes.uOpacity.value = lerp(0.3, 0.75, m.night)
 
     world.metres = clamp(this.positions.points[0].z - this.eye.z, 0, world.length)
+    p.floor.reflect(this.renderer, this.scene, this.camera)
     this.post.render(t, dt)
     this.watch(dt)
   }
@@ -456,7 +543,8 @@ export class Engine {
     if (dt > 0.2 || navigator.webdriver) return
     this.sampleTime += dt
     this.sampleCount += 1
-    if (this.sampleCount < 90) return
+    // Judged over time, not frame count: at 10 fps, 90 frames would be nine seconds of stutter.
+    if (this.sampleTime < 1.5) return
     const average = this.sampleTime / this.sampleCount
     this.sampleTime = 0
     this.sampleCount = 0

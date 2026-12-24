@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { gsap, prefersReducedMotion, ScrollTrigger } from '../lib/motion'
-import { KEYS } from './layout'
+import { scrollTop } from '../lib/scroll'
+import { cameraKeys, NARROW_QUERY } from './keys'
+import type { Key } from './layout'
 import { webglAvailable, world } from './state'
 import type { Engine } from './engine'
 
@@ -11,14 +13,20 @@ type Props = {
   onFail: () => void
 }
 
+const narrowQuery = window.matchMedia(NARROW_QUERY)
+const currentKeys = () => cameraKeys(narrowQuery.matches, window.innerWidth / Math.max(1, window.innerHeight))
+
+/** The page's viewing windows for the exhibits (small screens only; see `keys.ts`). */
+const WINDOWS = '[data-window], .projects .work__media'
+
 /**
  * Where each camera keyframe sits on the page: the scroll offset at which the camera
  * should be standing at that keyframe. Kept strictly increasing.
  */
-function measureAnchors() {
+function measureAnchors(keys: Key[]) {
   const vh = window.innerHeight
   const max = Math.max(1, document.documentElement.scrollHeight - vh)
-  const anchors = KEYS.map((k) => {
+  const anchors = keys.map((k) => {
     const el = (k.el && document.querySelector<HTMLElement>(k.el)) || document.getElementById(k.beat)
     if (!el) return 0
     const top = el.getBoundingClientRect().top + window.scrollY
@@ -69,14 +77,42 @@ export function World({ entered, onReady, onFail }: Props) {
     el.appendChild(canvas)
     let engine: Engine | null = null
     let cancelled = false
-    let anchors = measureAnchors()
+    let keys = currentKeys()
+    let anchors = measureAnchors(keys)
+    // Page extents of the viewing windows; while one is in the middle of the screen the
+    // veil over the world lifts, so its exhibit is seen clearly.
+    let bands: [number, number][] = []
+    let inWindow = false
     let lastTravel = -1
     let dirty = true
     let start = 0
 
     const remeasure = () => {
-      anchors = measureAnchors()
+      keys = currentKeys()
+      engine?.setKeys(keys)
+      anchors = measureAnchors(keys)
+      bands = narrowQuery.matches
+        ? Array.from(document.querySelectorAll<HTMLElement>(WINDOWS))
+            .filter((w) => w.offsetHeight > 0)
+            .map((w) => {
+              const top = w.getBoundingClientRect().top + window.scrollY
+              return [top, top + w.offsetHeight]
+            })
+        : []
       dirty = true
+    }
+    const watchWindows = () => {
+      if (!bands.length) {
+        if (inWindow) document.documentElement.removeAttribute('data-window')
+        inWindow = false
+        return
+      }
+      const mid = scrollTop() + window.innerHeight / 2
+      const band = window.innerHeight * 0.1
+      const now = bands.some(([top, bottom]) => mid + band > top && mid - band < bottom)
+      if (now === inWindow) return
+      inWindow = now
+      document.documentElement.toggleAttribute('data-window', now)
     }
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
@@ -87,9 +123,14 @@ export function World({ entered, onReady, onFail }: Props) {
       engine?.resize()
       remeasure()
     })
+    // The page's own height changes too (the windows appear once the world is ready,
+    // fonts and images settle): measure again whenever it does.
+    const content = new ResizeObserver(() => remeasure())
+    content.observe(document.body)
     const tick = (time: number, deltaMs: number) => {
       if (!engine || world.paused || document.hidden) return
-      world.travel = travelAt(window.scrollY, anchors)
+      watchWindows()
+      world.travel = travelAt(scrollTop(), anchors)
       // With reduced motion nothing moves on its own: draw only when the view changes.
       if (prefersReducedMotion() && !dirty && Math.abs(world.travel - lastTravel) < 1e-4) return
       lastTravel = world.travel
@@ -104,6 +145,7 @@ export function World({ entered, onReady, onFail }: Props) {
         if (cancelled) return
         world.progress = 0.18
         engine = new Engine(canvas, pickQuality())
+        engine.setKeys(keys)
         await engine.build((p) => {
           if (!cancelled) world.progress = 0.18 + p * 0.82
         })
@@ -127,6 +169,8 @@ export function World({ entered, onReady, onFail }: Props) {
       cancelled = true
       gsap.ticker.remove(tick)
       resize.disconnect()
+      content.disconnect()
+      document.documentElement.removeAttribute('data-window')
       ScrollTrigger.removeEventListener('refresh', remeasure)
       window.removeEventListener('pointermove', onPointer)
       engine?.dispose()

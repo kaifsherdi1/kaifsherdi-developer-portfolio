@@ -40,12 +40,13 @@ export function Nav() {
 
   // Reading progress bar.
   useEffect(() => {
-    const nav = navRef.current
-    if (!nav) return
+    // Set on the bar itself: on the nav, the change would restyle every element inside it.
+    const bar = navRef.current?.querySelector<HTMLElement>('.nav__progress')
+    if (!bar) return
     const st = ScrollTrigger.create({
       start: 0,
       end: 'max',
-      onUpdate: (self) => nav.style.setProperty('--progress', self.progress.toFixed(4)),
+      onUpdate: (self) => bar.style.setProperty('--progress', self.progress.toFixed(4)),
     })
     return () => st.kill()
   }, [])

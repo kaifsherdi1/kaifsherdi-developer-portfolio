@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
 import type { CSSProperties } from 'react'
+import { ExhibitWindow } from '../components/ExhibitWindow'
 import { roles } from '../data/content'
 import type { Month, Role } from '../data/content'
 import { useReveal } from '../hooks/useReveal'
@@ -29,7 +30,8 @@ const ticks = Array.from({ length: span }, (_, i) => {
 })
 const career = duration(span)
 
-function Job({ role, number }: { role: Role; number: number }) {
+/** `exhibit`: the id of a banner to make room for between the role's facts and its duties. */
+function Job({ role, number, exhibit }: { role: Role; number: number; exhibit?: string }) {
   const aside = useReveal<HTMLDivElement>(0.2)
   const months = monthsIn(role)
   return (
@@ -75,6 +77,7 @@ function Job({ role, number }: { role: Role; number: number }) {
         </ul>
       </div>
 
+      {exhibit && <ExhibitWindow id={exhibit} />}
       <div className="job__main">
         <p className="label" style={{ marginTop: 0 }}>
           {pad(number)} · What I did
@@ -227,7 +230,12 @@ export function Experience() {
 
         <div className="jobs">
           {roles.map((r, i) => (
-            <Job key={r.company} role={r} number={i + 1} />
+            // On small screens each role is preceded by its banner, and the current one
+            // also shows its client-work banner (ids match `world/exhibits.ts`).
+            <Fragment key={r.company}>
+              <ExhibitWindow id={r.end ? 'exp-inhouse' : 'exp-now'} />
+              <Job role={r} number={i + 1} exhibit={r.end ? undefined : 'exp-live'} />
+            </Fragment>
           ))}
         </div>
       </div>

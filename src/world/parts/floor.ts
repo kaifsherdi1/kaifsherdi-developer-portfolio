@@ -3,6 +3,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import type { Kit } from './kit'
 
 const SIZE = 900
+
+type DrawMirror = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => void
 const CENTRE_Z = -90
 
 /**
@@ -111,6 +113,7 @@ export function buildFloor(kit: Kit, width: number, height: number) {
   )
   const plain = place(new THREE.Mesh(geometry, plainMaterial))
   let reflector: Reflector | null = null
+  let drawMirror: DrawMirror | null = null
   if (kit.quality.reflections) {
     reflector = new Reflector(geometry, {
       textureWidth: Math.max(2, Math.round(width)),
@@ -122,6 +125,10 @@ export function buildFloor(kit: Kit, width: number, height: number) {
     const r = reflector
     kit.track({ dispose: () => r.dispose() })
     place(reflector)
+    // The mirror image is drawn ahead of each frame by `reflect` below, not from inside it.
+    const own = reflector.onBeforeRender as unknown as DrawMirror
+    drawMirror = (renderer, scene, camera) => own.call(r, renderer, scene, camera)
+    reflector.onBeforeRender = () => {}
   }
   const group = new THREE.Group()
   group.add(reflector ?? plain)
@@ -134,6 +141,15 @@ export function buildFloor(kit: Kit, width: number, height: number) {
     resize: (w: number, h: number) => {
       materials.forEach((m) => (m.uniforms as typeof uniforms).uTexel.value.set(1 / w, 1 / h))
       reflector?.getRenderTarget().setSize(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)))
+    },
+    /**
+     * Draws this frame's mirror image. Call it before the frame, not from inside it: drawn
+     * from inside the frame (three.js's way), the mirror gets light state of its own, and every
+     * lit material in view then switches shader programs twice per frame, which costs more
+     * than the mirror's own drawing.
+     */
+    reflect: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => {
+      if (drawMirror && reflector?.parent) drawMirror(renderer, scene, camera)
     },
     /** Drop the mirror pass (used when frames run slow). */
     dropReflections: () => {

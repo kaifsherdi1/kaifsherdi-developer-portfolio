@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { certifications, education } from '../data/content'
+import { ExhibitWindow } from '../components/ExhibitWindow'
 import { useReveal } from '../hooks/useReveal'
 import { gsap, pad, ScrollTrigger, useGSAP } from '../lib/motion'
 import { vi } from '../lib/style'
@@ -69,8 +70,9 @@ export function Education() {
             <path className="ledger__draw" d="M1 0V100" pathLength={1} />
           </svg>
           <ol className="ledger" aria-label="Education">
-            {education.map((e) => (
+            {education.map((e, i) => (
               <li key={e.degree} className="ledger__row">
+                <ExhibitWindow id={`edu-${i}`} />
                 <p className="ledger__period mono">{e.period}</p>
                 <div className="ledger__main">
                   <h3 className="ledger__title">{e.degree}</h3>
@@ -83,6 +85,7 @@ export function Education() {
           </ol>
         </div>
 
+        <ExhibitWindow id="edu-cert" />
         <div className="certs">
           <p className="certs__head mono">
             <span>Certifications</span>

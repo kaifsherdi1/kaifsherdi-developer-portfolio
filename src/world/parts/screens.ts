@@ -250,15 +250,25 @@ function paint(canvas: HTMLCanvasElement, scale: number, s: ScreenSpec, img?: HT
   }
 }
 
-export async function buildScreens(kit: Kit, specs: ScreenSpec[], textureScale: number) {
+/** `pace` is awaited between screens, so painting them never blocks a frame for long. */
+export async function buildScreens(
+  kit: Kit,
+  specs: ScreenSpec[],
+  textureScale: number,
+  pace?: () => Promise<void>,
+  /** Called when a face is repainted (its screenshot arrived), to upload it ahead of use. */
+  repainted?: (texture: THREE.Texture) => void,
+) {
   await fontsReady()
   const group = new THREE.Group()
   const plane = kit.track(new THREE.PlaneGeometry(SCREENS.w, SCREENS.h))
   const scale = Math.max(0.3, textureScale)
   const items: { material: THREE.MeshBasicMaterial; z: number; on: number }[] = []
   const legH = SCREENS.y - SCREENS.h / 2 - 0.05
+  const textures: THREE.Texture[] = []
 
   for (const s of specs) {
+    await pace?.()
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(W * scale)
     canvas.height = Math.round(H * scale)
@@ -266,6 +276,7 @@ export async function buildScreens(kit: Kit, specs: ScreenSpec[], textureScale: 
     const texture = kit.track(new THREE.CanvasTexture(canvas))
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 8
+    textures.push(texture)
     const material = kit.track(new THREE.MeshBasicMaterial({ map: texture }))
     material.color.setScalar(OFF)
     items.push({ material, z: s.z, on: 0 })
@@ -274,6 +285,7 @@ export async function buildScreens(kit: Kit, specs: ScreenSpec[], textureScale: 
         if (!img) return
         paint(canvas, scale, s, img)
         texture.needsUpdate = true
+        repainted?.(texture)
       })
     }
 
@@ -312,6 +324,7 @@ export async function buildScreens(kit: Kit, specs: ScreenSpec[], textureScale: 
 
   return {
     group,
+    textures,
     update(eye: THREE.Vector3, time: number, dt: number, reduced: boolean) {
       items.forEach((item, i) => {
         const want = eye.z - item.z < ON_AT ? 1 : 0

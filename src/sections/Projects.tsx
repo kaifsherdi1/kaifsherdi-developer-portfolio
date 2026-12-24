@@ -324,7 +324,8 @@ function Story() {
 
 export function Projects() {
   const head = useReveal<HTMLDivElement>(0.3)
-  const desktop = useMedia('(min-width: 1021px)')
+  // Same breakpoint as the 3D layouts (`world/keys.ts`): side-by-side above it, windows below.
+  const desktop = useMedia('(min-width: 1101px)')
 
   return (
     <section id="projects" className="section projects" aria-labelledby="projects-title">
@@ -343,8 +344,8 @@ export function Projects() {
             </span>
           </h2>
           <p className="section-head__note fade" style={vi(2)}>
-            Commerce, HR, architecture and business websites, from Laravel APIs and databases to the interfaces on top.
-            Open any project for the full case study.
+            Storefronts, e-commerce, consultancy, architecture and business websites, from Laravel APIs and databases to
+            the interfaces on top. Open any project for the full case study.
           </p>
         </div>
         {desktop ? <Story /> : <WorkList />}

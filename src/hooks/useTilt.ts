@@ -2,16 +2,33 @@ import { useEffect, useRef } from 'react'
 import { gsap, hasFinePointer, prefersReducedMotion } from '../lib/motion'
 
 /**
- * A subtle 3D tilt toward the pointer while hovered. Mouse only, and off when the
- * visitor asks for less motion. `max` is the largest rotation in degrees.
+ * A subtle 3D tilt. With a mouse it leans toward the pointer while hovered; on touch
+ * screens it rocks gently as the element scrolls through the view. Off when the visitor
+ * asks for less motion. `max` is the largest rotation in degrees.
  */
 export function useTilt<T extends HTMLElement>(max = 4, enabled = true) {
   const ref = useRef<T>(null)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || !enabled || !hasFinePointer() || prefersReducedMotion()) return
+    if (!el || !enabled || prefersReducedMotion()) return
     gsap.set(el, { transformPerspective: 1100 })
+    if (!hasFinePointer()) {
+      const tween = gsap.fromTo(
+        el,
+        { rotationX: max * 1.6 },
+        {
+          rotationX: -max * 1.2,
+          ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
+        },
+      )
+      return () => {
+        tween.scrollTrigger?.kill()
+        tween.kill()
+        gsap.set(el, { clearProps: 'transform' })
+      }
+    }
     const rx = gsap.quickTo(el, 'rotationX', { duration: 0.7, ease: 'power3.out' })
     const ry = gsap.quickTo(el, 'rotationY', { duration: 0.7, ease: 'power3.out' })
 

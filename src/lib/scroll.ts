@@ -26,6 +26,16 @@ export function initSmoothScroll() {
   }
 }
 
+/**
+ * The page's scroll position for per-frame work. With Lenis this is the value it has just
+ * set, which costs nothing to read; `window.scrollY` makes the browser bring style and
+ * layout up to date first, which mid-frame (after animations have written styles) is a
+ * full recalculation.
+ */
+export function scrollTop() {
+  return lenis ? lenis.scroll : window.scrollY
+}
+
 /** Scrolls to a section id, element or pixel offset; honours reduced motion. */
 export function scrollToTarget(target: string | HTMLElement | number, immediate = false) {
   const el = typeof target === 'string' ? document.getElementById(target) : target

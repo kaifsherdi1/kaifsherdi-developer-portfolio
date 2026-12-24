@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { domAnimation, LazyMotion } from 'framer-motion'
+import { LazyMotion } from 'framer-motion'
 import { sections } from './data/content'
 import type { SectionId } from './data/content'
 import { SiteContext } from './context/site'
@@ -28,6 +28,7 @@ import { Footer } from './sections/Footer'
 import { CaseStudy } from './sections/CaseStudy'
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+const loadMotionFeatures = () => import('./lib/motionFeatures').then((m) => m.default)
 
 export default function App() {
   const [entered, setEntered] = useState(false)
@@ -132,7 +133,7 @@ export default function App() {
   const reveal = useCallback(() => setEntered(true), [])
 
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={loadMotionFeatures} strict>
       <SiteContext.Provider value={site}>
         <a className="skip-link" href="#main">
           Skip to content

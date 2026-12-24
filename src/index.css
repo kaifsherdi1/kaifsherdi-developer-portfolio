@@ -272,6 +272,20 @@ button.pill--solid:hover {
     transform: none;
   }
 }
+/* Touch screens have no hover: the label rolls while it is pressed. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):active .roll__a > span {
+    transform: translateY(calc(-100% - 0.3em));
+    transition-delay: calc(var(--i) * 8ms);
+  }
+  :is(a, button):active .roll__b > span {
+    transform: none;
+    transition-delay: calc(var(--i) * 8ms);
+  }
+  .pill:active .pill__arrow {
+    transform: translate(2px, -2px);
+  }
+}
 .pill__arrow {
   flex: none;
   width: 0.8em;
@@ -424,12 +438,16 @@ button.pill--solid:hover {
 .section-head__kicker {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.35rem 1rem;
   padding-bottom: 1rem;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
   border-bottom: 1px solid var(--line-strong);
   color: var(--fg-soft);
+}
+.section-head__kicker > span:first-child {
+  white-space: nowrap;
 }
 .section-head__title {
   grid-column: 1 / span 7;
@@ -610,6 +628,46 @@ main {
   .has-world .education .ledger__side {
     justify-self: start;
     text-align: left;
+  }
+}
+
+/* Viewing windows (phones and tablets, with the world on): room in the page where the
+   camera stops square in front of one exhibit. world/keys.ts frames each exhibit to fit
+   these heights: a banner fills 52% of the screen height (window 64svh), a project screen
+   90% of the width or at most 45% of the height (window up to 58svh). */
+.exhibit-window {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .has-world .exhibit-window {
+    display: block;
+    height: 64svh;
+  }
+  .has-world :is(.job, .ledger__row) > .exhibit-window {
+    grid-column: 1 / -1;
+  }
+  .has-world .ledger__row > .exhibit-window {
+    margin-bottom: 1.5rem;
+  }
+  /* The veil lifts while a window is in the middle of the screen. */
+  .has-world[data-window] .world::after {
+    opacity: 0;
+  }
+  /* Projects: the screen in the hall stands in for the screenshot. The button stays, so
+     tapping the screen still opens the case study. */
+  .has-world .projects .work__media {
+    height: min(58svh, calc(50.6vw + 12svh));
+  }
+  .has-world .projects .work__frame {
+    display: none;
+  }
+  .has-world .projects .work__media .work__hint,
+  .has-world .projects .work__media:is(:hover, :focus-visible) .work__hint {
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    opacity: 1;
+    transform: translateX(-50%);
   }
 }
 
@@ -1852,9 +1910,21 @@ main {
     grid-area: auto / 1;
     width: 100%;
   }
-  .field,
   .expertise__progress {
     display: none;
+  }
+  /* The skill sphere gets a square of its own above the cards; a sideways drag spins it. */
+  .field {
+    position: relative;
+    inset: auto;
+    grid-area: auto / 1;
+    height: clamp(15rem, 74vw, 24rem);
+    margin-bottom: -1.25rem;
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+  .field__label {
+    font-size: 0.8rem;
   }
   .expertise__chips {
     display: flex;
@@ -2385,7 +2455,7 @@ main {
 .work__actions .pill {
   min-height: 2.5rem;
 }
-@media (max-width: 1020px) {
+@media (max-width: 1100px) {
   .work__media,
   .work--flip .work__media {
     grid-column: 1 / -1;
@@ -3222,7 +3292,7 @@ main {
 }
 .form__fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 1.5rem;
   margin-top: 0.75rem;
 }
@@ -3324,11 +3394,6 @@ main {
   .contact__details,
   .form {
     grid-column: 1 / -1;
-  }
-}
-@media (max-width: 560px) {
-  .form__fields {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

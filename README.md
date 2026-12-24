@@ -6,7 +6,8 @@ A single-page, editorial site laid over a real-time 3D world. The page opens on 
 wet, mirror-like floor around a lit arch; scrolling walks the camera through an arcade of arches, from daylight through
 sunset into a starlit night, with each section written on the floor as you pass it. On top of that: a loading preloader,
 masked and scrambled text reveals, a skills globe and marquee, line-drawn timelines, a pinned project story on desktop,
-case-study overlays with wipe transitions, a magnetic / blend-mode cursor and a validated contact form.
+case-study overlays with wipe transitions, a magnetic / blend-mode cursor and a validated contact form that opens
+WhatsApp with the visitor's message typed in (nothing is stored or sent until they press send there).
 
 ## Stack
 
@@ -85,13 +86,3 @@ src/
                          Stage (2D fallback), Pill…
   sections/              Hero, About, Expertise, Experience, Projects, CaseStudy, Education, Contact, Footer
 ```
-
-## Notes on content and assets
-
-- Screenshots of Lets Shop, Zidaan, City Florist and Tawfiq Careers were captured from their live deployments;
-  RedFreshBharath uses the screenshot from the previous portfolio. HRMS has no public screenshot or link, so it is shown
-  with a labelled system sketch instead.
-- Live and source links come from the public GitHub profile (`kaifsherdi1`).
-- The contact form has no backend: it validates, then opens the visitor's email app (or WhatsApp) with the message
-  pre-filled. Nothing is stored.
-- Motion respects `prefers-reduced-motion`; the custom cursor and magnetic effects are disabled on touch devices.

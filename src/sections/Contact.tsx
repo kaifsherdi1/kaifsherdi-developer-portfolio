@@ -12,17 +12,13 @@ import { Pill } from '../components/Pill'
 const intents = ['Full-time role', 'Freelance project', 'Something else'] as const
 type Intent = (typeof intents)[number]
 
-type Values = { name: string; email: string; message: string }
+type Values = { name: string; message: string }
 type Errors = Partial<Record<keyof Values, string>>
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function validate(v: Values): Errors {
   const e: Errors = {}
   if (v.name.trim().length < 2) e.name = 'Please enter your name.'
-  if (!v.email.trim()) e.email = 'Please enter your email address.'
-  else if (!EMAIL.test(v.email.trim())) e.email = 'That email address doesn’t look right.'
-  if (v.message.trim().length < 20) e.message = 'A few more words, please: at least 20 characters.'
+  if (v.message.trim().length < 10) e.message = 'A few more words, please: at least 10 characters.'
   return e
 }
 
@@ -30,14 +26,13 @@ const links = [
   { label: 'GitHub', handle: profile.githubHandle, href: profile.github },
   { label: 'LinkedIn', handle: profile.linkedinHandle, href: profile.linkedin },
   { label: 'WhatsApp', handle: profile.whatsappNumber, href: profile.whatsappLink },
-  { label: 'Portfolio', handle: 'kaif-new-portfolio', href: profile.portfolio },
 ]
 
 export function Contact() {
   const intro = useReveal<HTMLDivElement>(0.25)
   const [copied, setCopied] = useState(false)
   const [intent, setIntent] = useState<Intent>('Freelance project')
-  const [values, setValues] = useState<Values>({ name: '', email: '', message: '' })
+  const [values, setValues] = useState<Values>({ name: '', message: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [touched, setTouched] = useState<Partial<Record<keyof Values, boolean>>>({})
   const [status, setStatus] = useState<'idle' | 'sent'>('idle')
@@ -75,38 +70,28 @@ export function Contact() {
     setErrors(validate(values))
   }
 
-  const composed = () => {
-    const subject = `${intent}: message from ${values.name.trim()}`
-    const body = `${values.message.trim()}\n\n${values.name.trim()}\n${values.email.trim()}`
-    return { subject, body }
+  /** The WhatsApp chat with Kaif, the visitor's message already typed in: they only press send. */
+  const whatsAppLink = () => {
+    const text = `Hi Kaif, I’m ${values.name.trim()}.\nReaching out about: ${intent}\n\n${values.message.trim()}`
+    return `${profile.whatsappLink}?text=${encodeURIComponent(text)}`
   }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const found = validate(values)
     setErrors(found)
-    setTouched({ name: true, email: true, message: true })
+    setTouched({ name: true, message: true })
     const firstInvalid = (Object.keys(found) as (keyof Values)[])[0]
     if (firstInvalid) {
       formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
       return
     }
-    const { subject, body } = composed()
-    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-    setStatus('sent')
-  }
-
-  const sendWhatsApp = () => {
-    const found = validate(values)
-    setErrors(found)
-    setTouched({ name: true, email: true, message: true })
-    if (Object.keys(found).length) return
-    const { subject, body } = composed()
-    window.open(
-      `${profile.whatsappLink}?text=${encodeURIComponent(`${subject}\n\n${body}`)}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    const url = whatsAppLink()
+    // A new tab on desktop (WhatsApp Web or the app); phones hand the link to the app. If the
+    // tab is blocked, go there in this one.
+    const tab = window.open(url, '_blank')
+    if (tab) tab.opener = null
+    else window.location.href = url
     setStatus('sent')
   }
 
@@ -236,7 +221,7 @@ export function Contact() {
         <form ref={formRef} className="form" noValidate onSubmit={submit} aria-labelledby="form-title">
           <p className="form__head mono">
             <span>Write to me</span>
-            <span>Opens in your email app</span>
+            <span>Opens in WhatsApp</span>
           </p>
           <h3 id="form-title" className="form__title">
             Tell me about it.
@@ -252,16 +237,14 @@ export function Contact() {
           </fieldset>
           <div className="form__fields">
             {field('name', 'Your name', { auto: 'name', placeholder: 'Jane Doe' })}
-            {field('email', 'Email address', { type: 'email', auto: 'email', placeholder: 'jane@company.com' })}
             {field('message', 'Message', { textarea: true, placeholder: 'What are you building, and how can I help?' })}
           </div>
           <div className="form__foot">
-            <p className="form__note mono">Nothing is stored. Your message is handed to your own email or WhatsApp.</p>
+            <p className="form__note mono">
+              Nothing is stored here. WhatsApp opens with your message typed in: press send there.
+            </p>
             <div className="form__buttons">
-              <Pill type="submit" solid arrow="right" cursor="Send">
-                Send email
-              </Pill>
-              <Pill onClick={sendWhatsApp} arrow="out">
+              <Pill type="submit" solid arrow="out" cursor="Send">
                 Send on WhatsApp
               </Pill>
             </div>
@@ -276,9 +259,9 @@ export function Contact() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               >
-                <strong>Your message is ready to send.</strong> If nothing opened, email me directly at{' '}
-                <a className="link" href={`mailto:${profile.email}`}>
-                  {profile.email}
+                <strong>Your message is ready in WhatsApp.</strong> Press send there to deliver it. If nothing opened,{' '}
+                <a className="link" href={whatsAppLink()} target="_blank" rel="noopener noreferrer">
+                  open the chat here
                 </a>
                 .
               </m.p>
