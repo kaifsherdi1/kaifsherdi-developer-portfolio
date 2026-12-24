@@ -1876,6 +1876,9 @@ main {
 .rows a:hover .rows__arrow {
   transform: translate(2px, -2px);
 }
+.rows button:hover .rows__arrow--in {
+  transform: translateX(3px);
+}
 .rows__note {
   grid-column: 1 / -1;
   color: var(--fg-soft);

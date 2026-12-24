@@ -5,7 +5,7 @@ import type { SkillGroupId } from '../data/content'
 import { useSite } from '../context/site'
 import { useMedia } from '../hooks/useMedia'
 import { gsap, hasFinePointer, pad, prefersReducedMotion, ScrollTrigger } from '../lib/motion'
-import { ArrowUpRight } from '../components/Icons'
+import { ArrowRight, ArrowUpRight } from '../components/Icons'
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 
@@ -302,7 +302,7 @@ export function Expertise() {
                   <h3 className="panel__title">{skill.label}</h3>
                   <p className="panel__meta">
                     {used.length > 0
-                      ? `Used in ${used.length} of ${projects.length} selected projects`
+                      ? 'Used in these projects'
                       : skill.note
                         ? skill.note
                         : skill.group === 'tools'
@@ -356,17 +356,14 @@ export function Expertise() {
                   <h3 className="panel__title">{groupInfo.title}</h3>
                   <p className="panel__text">{groupInfo.description}</p>
                   <ul className="rows">
-                    {groupSkills.map((s) => {
-                      const n = projectsUsing(s.id).length
-                      return (
-                        <li key={s.id}>
-                          <button type="button" onClick={() => chooseSkill(s.id)}>
-                            <span className="rows__title">{s.label}</span>
-                            <span className="mono soft">{n > 0 ? `${n} project${n > 1 ? 's' : ''}` : '—'}</span>
-                          </button>
-                        </li>
-                      )
-                    })}
+                    {groupSkills.map((s) => (
+                      <li key={s.id}>
+                        <button type="button" onClick={() => chooseSkill(s.id)}>
+                          <span className="rows__title">{s.label}</span>
+                          <ArrowRight className="rows__arrow rows__arrow--in" />
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </>
               )}
