@@ -9,7 +9,7 @@ export const profile = {
   name: 'Kaif Ahmed Sherdi',
   firstName: 'Kaif',
   title: 'Full Stack Developer',
-  subtitle: 'React.js & Laravel Developer',
+  subtitle: 'MERN Stack & Laravel Developer',
   location: 'Bengaluru, India',
   locationLong: 'Bengaluru, Karnataka, India',
   timeZone: 'Asia/Kolkata',
@@ -25,7 +25,7 @@ export const profile = {
   linkedinHandle: 'kaif-ahmed-sherdi',
   headline: ['Full Stack Developer —', 'building digital', 'experiences through code.'],
   statement:
-    'I design and develop modern web applications, business platforms, and digital solutions using React.js and Laravel.',
+    'I design and develop modern web applications, business platforms, and digital solutions using the MERN stack and Laravel.',
 } as const
 
 export type SectionId = 'home' | 'about' | 'expertise' | 'experience' | 'projects' | 'education' | 'contact'
@@ -42,7 +42,7 @@ export const sections: { id: SectionId; label: string; theme: 'day' | 'night' }[
 ]
 
 export const about = {
-  lead: "I'm a developer with professional experience building real-world web applications using React.js and Laravel.",
+  lead: "I'm a developer with professional experience building real-world web applications using React.js and Laravel, and I build with the full MERN stack too: MongoDB, Express.js, React.js and Node.js.",
   paragraphs: [
     'My experience includes developing frontend interfaces, backend APIs, authentication systems, role-based access control, database-driven applications, and business management platforms.',
     'Since September 2025 I have been freelancing: designing, building and launching websites for clients, from a florist in Hubballi to a career consultancy in Riyadh.',
@@ -53,6 +53,7 @@ export const about = {
   focus: [
     'Frontend Development',
     'React.js Development',
+    'MERN Stack Development',
     'Full Stack Development',
     'Laravel Backend Development',
     'REST API Development',
@@ -98,7 +99,7 @@ export const skillGroups: { id: SkillGroupId; title: string; description: string
     id: 'frontend',
     title: 'Frontend',
     description:
-      'Component-driven interfaces in React.js with typed, predictable state and responsive layouts that hold up on every screen.',
+      'Component-driven interfaces in React.js, the front of both my MERN and Laravel builds, with typed, predictable state and responsive layouts that hold up on every screen.',
   },
   {
     id: 'backend',
@@ -127,9 +128,12 @@ export const skills: Skill[] = [
   { id: 'tailwind', label: 'Tailwind CSS', group: 'frontend' },
   { id: 'redux', label: 'Redux Toolkit', group: 'frontend' },
   { id: 'context', label: 'Context API', group: 'frontend' },
+  { id: 'router', label: 'React Router', group: 'frontend', note: MERN },
+  { id: 'axios', label: 'Axios', group: 'frontend', note: MERN },
   { id: 'node', label: 'Node.js', group: 'backend', note: MERN },
   { id: 'express', label: 'Express.js', group: 'backend', note: MERN },
   { id: 'mongodb', label: 'MongoDB', group: 'backend', note: MERN },
+  { id: 'mongoose', label: 'Mongoose', group: 'backend', note: MERN },
   { id: 'php', label: 'PHP', group: 'backend' },
   { id: 'laravel', label: 'Laravel', group: 'backend' },
   { id: 'rest', label: 'REST APIs', group: 'backend' },

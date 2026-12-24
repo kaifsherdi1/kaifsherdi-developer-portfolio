@@ -1,6 +1,6 @@
 # Kaif Ahmed Sherdi — Portfolio
 
-Personal portfolio of Kaif Ahmed Sherdi, Full Stack Developer (React.js & Laravel), Bengaluru.
+Personal portfolio of Kaif Ahmed Sherdi, Full Stack Developer (MERN Stack & Laravel), Bengaluru.
 
 A single-page, editorial site laid over a real-time 3D world. The page opens on a plaza where the name rises out of a
 wet, mirror-like floor around a lit arch; scrolling walks the camera through an arcade of arches, from daylight through
